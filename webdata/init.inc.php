@@ -30,3 +30,5 @@ $db->dbname = $matches[4];
 $config = new StdClass;
 $config->master = $config->slave = $db;
 Pix_Table::setDefaultDb(new Pix_Table_Db_Adapter_MysqlConf(array($config)));
+OpenFunAPIHelper::setUsageLogPath('/srv/data/company.g0v.ronny.tw/usage');
+
