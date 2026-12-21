@@ -8,8 +8,25 @@ class ApiController extends Pix_Controller
 {
     public function init()
     {
-        header('Access-Control-Allow-Origin: *');
-        header('Access-Control-Allow-Methods: GET');
+        // 帶 Authorization header（frontend token）的請求不能用 *，要回傳具體 Origin。
+        // 這些 header 在 action 之前送出，所以 checkUsage() 回 403「Origin not allowed」時也會帶著，
+        // 瀏覽器才看得到錯誤訊息而不是 CORS 錯誤
+        $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+        if ($origin !== '') {
+            header('Access-Control-Allow-Origin: ' . $origin);
+            header('Vary: Origin');
+        } else {
+            header('Access-Control-Allow-Origin: *');
+        }
+        header('Access-Control-Allow-Methods: GET, OPTIONS');
+        header('Access-Control-Allow-Headers: Authorization, Content-Type, Accept');
+        header('Access-Control-Max-Age: 3600');
+
+        // 處理 preflight
+        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+            http_response_code(204);
+            exit;
+        }
     }
 
     /**
