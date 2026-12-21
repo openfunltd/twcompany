@@ -33,4 +33,9 @@ $config = new StdClass;
 $config->master = $config->slave = $db;
 Pix_Table::setDefaultDb(new Pix_Table_Db_Adapter_MysqlConf(array($config)));
 OpenFunAPIHelper::setUsageLogPath('/srv/data/company.g0v.ronny.tw/usage');
+// portal MCP 轉送的請求：驗證 X-Internal-Secret 後，usage log 記呼叫端 IP（via=portal-mcp）
+// 沒設定 VERIFY_TOKEN_SECRET 時不啟用（getenv 回 false，直接傳給 setInternalSecret 會 TypeError）
+if (getenv('VERIFY_TOKEN_SECRET')) {
+    OpenFunAPIHelper::setInternalSecret(getenv('VERIFY_TOKEN_SECRET'));
+}
 

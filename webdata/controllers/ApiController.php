@@ -93,7 +93,7 @@ class ApiController extends Pix_Controller
     public function bulkqueryAction()
     {
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "bulkquery",
         ]);
         $ids = array_slice(explode(';', $_REQUEST['ids']), 0, 10000);
@@ -115,6 +115,7 @@ class ApiController extends Pix_Controller
         }
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => count(get_object_vars($ret)),
         ]);
         return $this->json($ret);
     }
@@ -202,7 +203,7 @@ class ApiController extends Pix_Controller
         list(, /*api*/, /*show*/, $id) = explode('/', $this->getURI());
 
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "show",
         ]);
 
@@ -216,6 +217,7 @@ class ApiController extends Pix_Controller
             $ret->data = $data;
             OpenFunAPIHelper::apiDone([
                 'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+                'count' => 1,
             ]);
             return $this->jsonp($ret, strval($_GET['callback']));
         }
@@ -223,6 +225,7 @@ class ApiController extends Pix_Controller
         $ret->data = $unit->getData($_GET['with_changelog']);
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => 1,
         ]);
         return $this->jsonp($ret, strval($_GET['callback']));
     }
@@ -317,7 +320,7 @@ class ApiController extends Pix_Controller
     public function searchAction()
     {
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "search",
         ]);
         $page = intval($_GET['page']) ?: 1;
@@ -339,6 +342,7 @@ class ApiController extends Pix_Controller
         $ret->found = $search_ret->hits->total->value;
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => count($data),
         ]);
         return $this->jsonp($ret, strval($_GET['callback']));
     }
@@ -427,7 +431,7 @@ class ApiController extends Pix_Controller
     public function fundAction()
     {
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "fund",
         ]);
         $page = intval($_GET['page']) ?: 1;
@@ -444,6 +448,7 @@ class ApiController extends Pix_Controller
         $ret->found = $search_ret->hits->total->value;
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => count($data),
         ]);
         return $this->jsonp($ret, strval($_GET['callback']));
     }
@@ -532,7 +537,7 @@ class ApiController extends Pix_Controller
     public function nameAction()
     {
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "name",
         ]);
         $page = intval($_GET['page']) ?: 1;
@@ -549,6 +554,7 @@ class ApiController extends Pix_Controller
         $ret->found = $search_ret->hits->total->value;
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => count($data),
         ]);
         return $this->jsonp($ret, strval($_GET['callback']));
     }
@@ -637,7 +643,7 @@ class ApiController extends Pix_Controller
     public function branchAction()
     {
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "branch",
         ]);
         $page = intval($_GET['page']) ?: 1;
@@ -654,6 +660,7 @@ class ApiController extends Pix_Controller
         $ret->found = $search_ret->hits->total->value;
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => count($data),
         ]);
         return $this->jsonp($ret, strval($_GET['callback']));
     }
@@ -678,7 +685,7 @@ class ApiController extends Pix_Controller
     public function bulksearchAction()
     {
         OpenFunAPIHelper::checkUsage([
-            'project' => 'company',
+            'service' => 'company-api',
             'class' => "bulksearch",
         ]);
         $ret = SearchLib::bulkSearchCompany(array(
@@ -686,6 +693,7 @@ class ApiController extends Pix_Controller
         ));
         OpenFunAPIHelper::apiDone([
             'size' => strlen(json_encode($ret, JSON_UNESCAPED_UNICODE)),
+            'count' => count($ret),
         ]);
         return $this->jsonp($ret, strval($_GET['callback']));
     }

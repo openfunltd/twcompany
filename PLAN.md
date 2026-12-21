@@ -96,7 +96,7 @@ webdata/
   - 經濟部商工行政開放資料 API（`data.gcis.nat.gov.tw/od/data/api/{UUID}`，OData 風格的 `$filter`）。
   - 財政部稅籍登記 `BGMOPEN1.zip`，需要系統有 `wget`、`unzip`。
 - **對外 API**：手刻 REST，支援 JSONP（`callback` 參數），`Access-Control-Allow-Origin: *`。API 文件掛在 `/index/swagger`。
-- **用量控管**：`OpenFunAPIHelper`。token 驗證由前面的 nginx gateway 負責，結果以 Base64URL 放進 `X-Token-Info` header；PHP 端只讀這個 header，沒帶 token 一律當訪客放行。`apiDone()` 把每次請求寫成 JSONL，路徑寫死在 `init.inc.php`（`/srv/data/company.g0v.ronny.tw/usage`）。
+- **用量控管**：`OpenFunAPIHelper`。token 驗證由前面的 nginx gateway 負責，結果以 Base64URL 放進 `X-Token-Info` header；PHP 端只讀這個 header，沒帶 token 一律當訪客放行。`apiDone()` 把每次請求寫成 JSONL，路徑寫死在 `init.inc.php`（`/srv/data/company.g0v.ronny.tw/usage`）。各 action 以 `service => 'company-api'` 呼叫 `checkUsage()`；token 的使用者當日超過資料筆數上限時，`checkUsage()` 會直接回 429。
 - **匯出**：S3 bucket `ronnywang-twcompany`，對外是靜態網站。
 
 ## 環境設定（config.php，不進 git）
@@ -105,6 +105,7 @@ webdata/
 - `DATABASE_URL` / `MYSQL_DATABASE_URL`（MySQL 連線字串）
 - `S3_KEY` / `S3_SECRET`（上傳打包檔）
 - `ELASTIC_URL` / `ELASTIC_USER` / `ELASTIC_PASSWORD` / `ELASTIC_PREFIX`
+- `VERIFY_TOKEN_SECRET`（選用；設了才會信任 portal MCP 轉送請求的 `X-Internal-Secret` / `X-OpenFun-Client-IP`，usage log 記呼叫端 IP 並標 `via=portal-mcp`）
 - `API_COUNTER_DATABASE_URL`（舊版 `OpenFunAPIHelper` 用的，現行版本已不讀）
 
 程式另外會讀但 config 範本沒列的：`PROXY_URL`（爬蟲代理，選用）、`SKIP_RAREWORD`（搜尋時不做通用字轉換）、`nomask`（`dump.php` 用，見「版本控制狀態」）。
@@ -179,6 +180,7 @@ webdata/
 - **2025-05**：加入 `OpenFunAPIHelper`，API 納入歐噴公司共用的用量統計。
 - **2026-05**：`Updater2` 從爬 findbiz 網頁改成呼叫政府開放資料 API；`update-tax.php` 依組織別分流，並把縣市、總公司統編傳給更新器。
 - **2026-11**：`OpenFunAPIHelper` 換成 nginx gateway token 驗證版本。
+- **2026-12**：`checkUsage()` 改用 `service => 'company-api'` 並補上 `apiDone()` 的 `count`；`OpenFunAPIHelper` 同步 pcc 版本（portal MCP 轉送 IP、每日筆數上限 429）。
 
 **觀察到的整體趨勢**：這是長期維運型的資料專案，十幾年來的心力大多花在「資料來源改版」——商業司網站換了至少三代，財政部 CSV 格式也改過多次。2026-05 改用官方 API 後擺脫了驗證碼與防爬蟲，代價是欄位變少，以及多了登記機關代碼、總公司統編這兩個查詢前提。API 與前台本身相對穩定。
 
@@ -205,7 +207,6 @@ webdata/
 
 ## 已知問題（讀程式碼發現，尚未處理）
 
-- **`ApiController` 呼叫 `checkUsage()` 的參數是舊格式**（`project` / `class`），現行 `OpenFunAPIHelper` 讀的是 `service`。結果是用量 log 的 `service` 欄位會是 `unknown`，token 的服務範圍檢查也不會生效。`apiDone()` 也只傳了 `size` 沒傳 `count`。
 - **`update-tax.php` 第 226 行用到的 `$now` 在第 245 行才賦值**，所以逐筆更新那段寫進 `fia_unitchangelog` 的 `updated_at` 應該是空值。
 - **`alive_only` 搜尋條件靠的是搜尋索引裡的舊欄位**（推測）：`SearchLib::searchCompaniesByName()` 用 `公司狀況` / `現況` 過濾，但 API 更新器寫入的欄位叫 `登記現況`。線上實測目前仍查得到既有公司，應該是因為 `Elastic::dbBulkInsert()` 用 partial update（`doc_as_upsert`），ES 文件裡被刪掉的舊欄位不會消失。後果是 2026-05 之後才設立的公司可能被 `alive_only` 漏掉，之後才解散的可能還留著。
 - **ES 文件不會移除已刪除的欄位**：同上，`updateSearch()` 是 partial update，MySQL 裡刪掉的欄位在 `company` index 仍保留舊值，只有整批重建索引才會清掉。
