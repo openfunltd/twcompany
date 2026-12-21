@@ -190,7 +190,6 @@ webdata/
 - `models/Updater2.php`：指定了縣市卻找不到對應機關時直接跳過，不再往下 fallback。
 - `scripts/dump.php`：新增 `nomask` 環境變數，設了就不遮蔽姓名，且改寫到 `/tmp/dump-twcompany/` 而不上傳 S3。**這是內部用途，產出的檔案含完整姓名，不能當公開打包檔**。
 - `stdlibs/pixframework/.../MysqlCommon.php`：把非 scalar 欄位值的 warning 註解掉（改的是 vendored 程式碼）。
-- `index.php`：新增 `/skill.md` 路由（`webdata/skill.md` 本身已進版控，但這個路由 commit 並部署後才會對外提供）。
 
 未追蹤的檔案：
 - `webdata/maps/agency.csv`：**現行程式必需**，沒有它商業登記更新會失敗，應該進版控。
