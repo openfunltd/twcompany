@@ -341,7 +341,7 @@ class Updater2
             return;
         }
 
-        $branch_data_list = self::fetchAPIRaw('FDB8D2C8-573D-4276-BFA4-8D3925ABE1CB', $parent_id);
+        $branch_data_list = self::fetchBranches($parent_id);
         $branch_data = null;
         foreach ($branch_data_list as $branch) {
             $branch_id = str_pad($branch['Branch_Office_Business_Accounting_NO'], 8, '0', STR_PAD_LEFT);
@@ -514,9 +514,33 @@ class Updater2
 
     public static function fetchAPIRaw($uuid, $id)
     {
-        $url = "https://data.gcis.nat.gov.tw/od/data/api/{$uuid}?\$format=json&\$filter=Business_Accounting_NO%20eq%20{$id}";
-        $content = self::http($url);
-        return json_decode($content, true) ?: [];
+        // API 不帶 $top 時只回傳前 50 筆，單次上限 1000 筆，超過要用 $skip 換頁
+        $limit = 1000;
+        $rows = [];
+        for ($skip = 0; ; $skip += $limit) {
+            $url = "https://data.gcis.nat.gov.tw/od/data/api/{$uuid}?\$format=json&\$filter=Business_Accounting_NO%20eq%20{$id}&\$skip={$skip}&\$top={$limit}";
+            $content = self::http($url);
+            // 查無資料時 API 回傳空內容；其他解不出陣列的回應視為失敗，避免把部分清單當成完整清單
+            $page = trim($content) === '' ? [] : json_decode($content, true);
+            if (!is_array($page)) {
+                throw new Exception("API 回傳的不是 JSON\nURL: {$url}");
+            }
+            $rows = array_merge($rows, $page);
+            if (count($page) < $limit) {
+                return $rows;
+            }
+        }
+    }
+
+    protected static $_branch_cache = [null, []];
+
+    // 保留最近一間總公司的分公司清單，避免連續更新同一間的分公司時每次都重抓所有頁
+    public static function fetchBranches($parent_id)
+    {
+        if (self::$_branch_cache[0] !== $parent_id) {
+            self::$_branch_cache = [$parent_id, self::fetchAPIRaw('FDB8D2C8-573D-4276-BFA4-8D3925ABE1CB', $parent_id)];
+        }
+        return self::$_branch_cache[1];
     }
 
     public static function parseAPICompany($id)
