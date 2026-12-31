@@ -519,7 +519,12 @@ class Updater2
         $rows = [];
         for ($skip = 0; ; $skip += $limit) {
             $url = "https://data.gcis.nat.gov.tw/od/data/api/{$uuid}?\$format=json&\$filter=Business_Accounting_NO%20eq%20{$id}&\$skip={$skip}&\$top={$limit}";
-            $page = json_decode(self::http($url), true) ?: [];
+            $content = self::http($url);
+            // 查無資料時 API 回傳空內容；其他解不出陣列的回應視為失敗，避免把部分清單當成完整清單
+            $page = trim($content) === '' ? [] : json_decode($content, true);
+            if (!is_array($page)) {
+                throw new Exception("API 回傳的不是 JSON\nURL: {$url}");
+            }
             $rows = array_merge($rows, $page);
             if (count($page) < $limit) {
                 return $rows;
